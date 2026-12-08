@@ -78,5 +78,5 @@ int search_all(const unsigned char *text, size_t n,
         }
     }
 
-    
+     return SEARCH_OK;
 }
