@@ -7,10 +7,14 @@
 void bm_build_rightmost(const unsigned char *pattern, size_t m,
                         ptrdiff_t right[256])
 {
-    (void)pattern;
-    (void)m;
-    for (size_t c = 0; c < 256; ++c)
-        right[c] = -1;
+    for (int i = 0; i < 256; i++)
+        right[i] = -1;
+
+    if (pattern == NULL)
+        return;
+
+    for (size_t i = 0; i < m; i++)
+        right[pattern[i]] = (ptrdiff_t)i;
     /* TODO: pattern-ийг ашиглан хүснэгтээ гүйцээ. */
 }
 
@@ -33,11 +37,46 @@ int search_all(const unsigned char *text, size_t n,
                const unsigned char *pattern, size_t m,
                match_fn emit, void *context)
 {
-    (void)text;
-    (void)n;
-    (void)pattern;
-    (void)m;
-    (void)emit;
-    (void)context;
-    return SEARCH_NOT_IMPLEMENTED;
+    if (m == 0 || pattern == NULL || emit == NULL ||
+        (n > 0 && text == NULL) ||
+        m > (size_t)PTRDIFF_MAX) {
+        return SEARCH_BAD_ARGUMENT;
+    }
+
+    if (n == 0 || m > n)
+        return SEARCH_OK;
+
+    ptrdiff_t right[256];
+
+    bm_build_rightmost(pattern, m, right);
+
+    size_t i = 0;
+
+    while (i <= n - m) {
+        ptrdiff_t j = (ptrdiff_t)m - 1;
+
+        while (j >= 0 &&
+               pattern[j] == text[i + (size_t)j]) {
+            j--;
+        }
+
+        if (j < 0) {
+            if (emit(i, context) != 0)
+                return SEARCH_OUTPUT_ERROR;
+
+            /* Давхцсан хайлтыг хадгалахын тулд нэг байрлал шилжинэ. */
+            i++;
+        } else {
+            unsigned char c = text[i + (size_t)j];
+
+            ptrdiff_t shift = j - right[c];
+
+            if (shift < 1)
+                shift = 1;
+
+            i += (size_t)shift;
+        }
+    }
+
+    
 }
